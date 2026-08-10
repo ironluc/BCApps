@@ -213,6 +213,8 @@ page 321 "ECSL Report"
                         Message(CancelReportSentMsg);
                     end;
                 }
+#if not CLEAN29
+#pragma warning disable AA0194
                 action("Log Entries")
                 {
                     ApplicationArea = BasicEU;
@@ -220,6 +222,9 @@ page 321 "ECSL Report"
                     Image = ErrorLog;
                     ToolTip = 'View a history of communications with the tax authority.';
                     Visible = false;
+                    ObsoleteReason = 'This action is not used in this localization and is pending removal.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '29.0';
 
                     trigger OnAction()
                     begin
@@ -233,6 +238,9 @@ page 321 "ECSL Report"
                     Image = ReleaseDoc;
                     ToolTip = 'Verify that the report includes all of the required information, and prepare it for submission.';
                     Visible = false;
+                    ObsoleteReason = 'This action is not used in this localization and is pending removal.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '29.0';
 
                     trigger OnAction()
                     begin
@@ -246,12 +254,17 @@ page 321 "ECSL Report"
                     Image = ReOpen;
                     ToolTip = 'Open the report again to make changes.';
                     Visible = false;
+                    ObsoleteReason = 'This action is not used in this localization and is pending removal.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '29.0';
 
                     trigger OnAction()
                     begin
                         // MESSAGE('Reopen');
                     end;
                 }
+#pragma warning restore AA0194
+#endif
             }
             action(Print)
             {
@@ -284,24 +297,40 @@ page 321 "ECSL Report"
                 actionref(SuggestLines_Promoted; SuggestLines)
                 {
                 }
+#if not CLEAN29
                 group(Category_Release)
                 {
                     Caption = 'Release';
                     ShowAs = SplitButton;
+                    ObsoleteReason = 'This action is not used in this localization and is pending removal.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '29.0';
 
                     actionref(Release_Promoted; Release)
                     {
+                        ObsoleteReason = 'This action is not used in this localization and is pending removal.';
+                        ObsoleteState = Pending;
+                        ObsoleteTag = '29.0';
                     }
                     actionref(Reopen_Promoted; Reopen)
                     {
+                        ObsoleteReason = 'This action is not used in this localization and is pending removal.';
+                        ObsoleteState = Pending;
+                        ObsoleteTag = '29.0';
                     }
                 }
+#endif
                 actionref(Submit_Promoted; Submit)
                 {
                 }
+#if not CLEAN29
                 actionref("Log Entries_Promoted"; "Log Entries")
                 {
+                    ObsoleteReason = 'This action is not used in this localization and is pending removal.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '29.0';
                 }
+#endif
                 actionref("Mark as Submitted_Promoted"; "Mark as Submitted")
                 {
                 }
