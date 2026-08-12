@@ -49,7 +49,7 @@ codeunit 6174 "E-Document ADI Handler" implements IStructureReceivedEDocument, I
         StructuredData := AzureDocumentIntelligence.AnalyzeInvoice(Data);
         if StructuredData <> '' then
             if StructuredDataJson.ReadFrom(StructuredData) then
-                if EDocumentJsonHelper.HasExtractedInvoiceData(StructuredDataJson) then begin
+                if EDocumentJsonHelper.HasADIExtractedInvoiceData(StructuredDataJson) then begin
                     FileFormat := "E-Doc. File Format"::JSON;
                     ReadIntoDraftImpl := "E-Doc. Read into Draft"::ADI;
                     exit(this);
