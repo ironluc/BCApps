@@ -629,9 +629,25 @@ codeunit 5813 "Undo Purchase Receipt Line"
                 if (OutboundItemLedgerEntry."Lot No." = '') and (OutboundItemLedgerEntry."Serial No." = '') then
                     SalesShipmentLine.SetRange("Item Shpt. Entry No.", OutboundItemLedgerEntry."Entry No.");
 
-                SalesShipmentLine.FindFirst();
+                if SalesShipmentLine.FindFirst() then
+                    exit;
             end;
         end;
+
+        FindSalesShipmentLineByDropShipmentLink(SalesShipmentLine, PurchRcptLine);
+    end;
+
+    local procedure FindSalesShipmentLineByDropShipmentLink(var SalesShipLine: Record "Sales Shipment Line"; PurchReceiptLine: Record "Purch. Rcpt. Line")
+    begin
+        SalesShipLine.Reset();
+        SalesShipLine.SetRange("Order No.", PurchReceiptLine."Sales Order No.");
+        SalesShipLine.SetRange("Order Line No.", PurchReceiptLine."Sales Order Line No.");
+        SalesShipLine.SetRange("Purchase Order No.", PurchReceiptLine."Order No.");
+        SalesShipLine.SetRange("Purch. Order Line No.", PurchReceiptLine."Order Line No.");
+        SalesShipLine.SetRange("Drop Shipment", true);
+        SalesShipLine.SetRange(Correction, false);
+        SalesShipLine.SetRange(Quantity, PurchReceiptLine.Quantity);
+        SalesShipLine.FindFirst();
     end;
 
     procedure IsUndoSalesShipmentLineForDropShipment(NewUndoSalesShptLineExists: Boolean)
