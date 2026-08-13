@@ -144,30 +144,6 @@ page 3304 "Payables Agent Setup"
                         }
                     }
                 }
-                group(CostEstimateGroup)
-                {
-                    Caption = 'Cost';
-
-                    field(CostEstimateValue; CostEstimateText)
-                    {
-                        ShowCaption = false;
-                        Editable = false;
-                        ToolTip = 'Specifies the total number of Copilot credits consumed by the Payables Agent.', Comment = 'Payables Agent is a term, and should not be translated.';
-                    }
-                    field(LearnMoreCost; LearnMoreCostLbl)
-                    {
-                        ShowCaption = false;
-                        StyleExpr = true;
-                        Style = StandardAccent;
-                        Editable = false;
-                        ToolTip = 'Opens documentation about consumption-based billing for the Payables Agent.', Comment = 'Payables Agent is a term, and should not be translated.';
-
-                        trigger OnDrillDown()
-                        begin
-                            Hyperlink(PACostEstimate.GetLearnMoreUrl());
-                        end;
-                    }
-                }
             }
             group(MonitorIncomingGroup)
             {
@@ -408,7 +384,6 @@ page 3304 "Payables Agent Setup"
         MailboxAddress := PASetupConfiguration.GetEmailAccount()."Email Address";
         CalcOpenAgentDemoGuideVisible();
         CalcTrialExperienceVisible();
-        CalcCostEstimate();
         if TrialExperienceVisible then
             CurrPage.Caption(ExplorePayablesAgentCaptionLbl);
         if Rec.Insert() then;
@@ -444,7 +419,6 @@ page 3304 "Payables Agent Setup"
             OCVFeedbackAsked := true;
         end;
         CalcTrialExperienceVisible();
-        CalcCostEstimate();
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -517,14 +491,6 @@ page 3304 "Payables Agent Setup"
 
     end;
 
-    local procedure CalcCostEstimate()
-    var
-        CreditsConsumed: Decimal;
-    begin
-        CreditsConsumed := PACostEstimate.GetCreditsConsumed();
-        CostEstimateText := PACostEstimate.FormatCreditsConsumed(CreditsConsumed);
-    end;
-
     /// <summary>
     /// Process trial invoice
     /// </summary>
@@ -579,18 +545,15 @@ page 3304 "Payables Agent Setup"
         PADemoGuide: Codeunit "PA Demo Guide";
         PayablesAgentOCV: Codeunit "Payables Agent OCV";
         PATrial: Codeunit "PA Trial";
-        PACostEstimate: Codeunit "PA Cost Estimate";
         SelectedFileName: Text[250];
         MailboxAddress: Text;
         TrialProgressText: Text;
-        CostEstimateText: Text;
         TrialExperienceVisible: Boolean;
         IsEligibleForTrialVisible: Boolean;
         IsInTrialModeVisible: Boolean;
         SetupChanged, OCVFeedbackAsked : Boolean;
         OpenAgentDemoGuideVisible, SkipAutosetOfMonitorOutlook : Boolean;
         LearnMoreTxt: Label 'Learn more';
-        LearnMoreCostLbl: Label 'Learn more about cost';
         AddFieldsLbl: Label 'Add fields';
         LearnMoreBillingDocumentationLinkTxt: Label 'https://go.microsoft.com/fwlink/?linkid=2333517';
         EnableCapabilityFirstErr: Label 'The Payables Agent capability is not configured. Please activate the Copilot capability.', Comment = 'Payables Agent is a term, and should not be translated.';
