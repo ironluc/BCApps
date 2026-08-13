@@ -17,6 +17,8 @@ report 718 "Inventory - Sales Back Orders"
     ToolTip = 'View a list with the order lines whose shipment date has been exceeded. The following information is shown for the individual orders for each item: number, customer name, customer''s telephone number, shipment date, order quantity and quantity on back order. The report also shows whether there are other items for the customer on back order.';
     UsageCategory = ReportsAndAnalysis;
     DefaultRenderingLayout = Excel;
+    //DefaultHeaderFooterPart = Internal_Default;
+    //DefaultThemePart = "BC Default Theme";
 
     dataset
     {
@@ -247,13 +249,18 @@ report 718 "Inventory - Sales Back Orders"
             Type = Excel;
             Summary = 'Built in layout for the Inventory - Sales Back Orders report.';
         }
+#if not CLEAN29
         layout(Word)
         {
             Caption = 'Inventory - Sales Back Orders Word';
             LayoutFile = '.\Inventory\Reports\InventorySalesBackOrders.docx';
             Type = Word;
             Summary = 'Built in layout for the Inventory - Sales Back Orders word report.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '29.0';
         }
+#endif
 #if not CLEAN27
         layout(RDLC)
         {
@@ -266,6 +273,14 @@ report 718 "Inventory - Sales Back Orders"
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
 #endif
+        layout(WordBody)
+        {
+            Type = Word;
+            //Subtype = Body;
+            LayoutFile = '.\Inventory\Reports\InventorySalesBackOrdersBody.docx';
+            Caption = 'Body-only: Inventory - Sales Back Orders Word';
+            Summary = 'Portrait inventory sales back orders. Per item: sales order no., customer name, and phone, shipment date, quantity, and outstanding quantity, and other back orders, with outstanding subtotals.';
+        }
     }
 
     labels

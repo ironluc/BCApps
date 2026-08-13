@@ -11,6 +11,8 @@ using Microsoft.Manufacturing.WorkCenter;
 report 99000780 "Capacity Task List"
 {
     DefaultRenderingLayout = ExcelLayout;
+    //DefaultHeaderFooterPart = Internal_Default;
+    //DefaultThemePart = "BC Default Theme";
     ApplicationArea = Manufacturing;
     Caption = 'Capacity Task List';
     ToolTip = 'View the production orders that are waiting to be processed at the work centers and machine centers. Printouts are made for the capacity of the work center or machine center. The report includes information such as starting and ending time, date per production order and input quantity.';
@@ -231,12 +233,17 @@ report 99000780 "Capacity Task List"
 
     rendering
     {
+#if not CLEAN29
         layout(WordLayout)
         {
             Type = Word;
             LayoutFile = './Manufacturing/Reports/CapacityTaskList.docx';
             Summary = 'Report layout made for print. Use a Word editor to modify the layout.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '29.0';
         }
+#endif
         layout(ExcelLayout)
         {
             Type = Excel;
@@ -254,6 +261,14 @@ report 99000780 "Capacity Task List"
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
 #endif
+        layout(WordLayoutBody)
+        {
+            Type = Word;
+            //Subtype = Body;
+            LayoutFile = './Manufacturing/Reports/CapacityTaskListBody.docx';
+            Caption = 'Body-only: Capacity Task List (Word)';
+            Summary = 'Landscape capacity task list. Per production order routing line: order and operation no., item, work/machine centre, input quantity, start, and end date/time, expected capacity need, and unit of measure.';
+        }
     }
 
     labels

@@ -15,6 +15,8 @@ report 713 "Inventory - Customer Sales"
     Caption = 'Inventory Customer Sales';
     ToolTip = 'View, print, or save a list of customers that have purchased selected items within a selected period, for example, to analyze customers'' purchasing patterns. The report specifies quantity, amount, discount, profit percentage, and profit.';
     DefaultRenderingLayout = Excel;
+    //DefaultHeaderFooterPart = Internal_Default;
+    //DefaultThemePart = BC_Default_Theme;
     UsageCategory = ReportsAndAnalysis;
 
     dataset
@@ -323,6 +325,13 @@ report 713 "Inventory - Customer Sales"
             Summary = 'Built in layout for the Inventory Customer Sales RDLC (Obsolete) report.';
         }
 #endif
+        layout(WordBody)
+        {
+            Type = Word;
+            LayoutFile = '.\Inventory\Reports\InventoryCustomerSalesBody.docx';
+            Caption = 'Body-only: Inventory Customer Sales Word';
+            Summary = 'Portrait inventory customer sales. Per item and customer: invoiced quantity, sales amount, discount, profit, and profit %, with subtotals per item, and overall totals.';
+        }
     }
 
     labels

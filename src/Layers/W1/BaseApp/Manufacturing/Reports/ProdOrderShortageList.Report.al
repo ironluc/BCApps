@@ -10,6 +10,8 @@ using Microsoft.Manufacturing.Document;
 report 99000788 "Prod. Order - Shortage List"
 {
     DefaultRenderingLayout = Excel;
+    //DefaultHeaderFooterPart = Internal_Default;
+    //DefaultThemePart = "BC Default Theme";
     ApplicationArea = Manufacturing;
     Caption = 'Prod. Order - Shortage List';
     ToolTip = 'View a list of the missing quantity per production order. The report shows how the inventory development is planned from today until the set day - for example whether orders are still open.';
@@ -356,13 +358,18 @@ report 99000788 "Prod. Order - Shortage List"
 
     rendering
     {
+#if not CLEAN29
         layout(Word)
         {
             Caption = 'Prod. Order - Shortage List Word';
             Type = Word;
             LayoutFile = './Manufacturing/Reports/ProdOrderShortageList.docx';
             Summary = 'Report layout made for print. Use a Word editor to modify the layout.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '29.0';
         }
+#endif
         layout(Excel)
         {
             Caption = 'Prod. Order - Shortage List Excel';
@@ -382,6 +389,14 @@ report 99000788 "Prod. Order - Shortage List"
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
 #endif
+        layout(WordBody)
+        {
+            Type = Word;
+            //Subtype = Body;
+            LayoutFile = './Manufacturing/Reports/ProdOrderShortageListBody.docx';
+            Caption = 'Body-only: Prod. Order - Shortage List Word';
+            Summary = 'Landscape production order shortage list. Per production order and component: description, remaining quantity, inventory, scheduled receipt, and need, quantity on purchase, and sales orders, and needed quantity.';
+        }
     }
 
     labels

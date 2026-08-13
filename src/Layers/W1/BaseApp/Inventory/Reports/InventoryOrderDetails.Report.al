@@ -15,6 +15,8 @@ report 708 "Inventory Order Details"
     Caption = 'Inventory Order Details';
     ToolTip = 'View a list of the orders that have not yet been shipped or received and the items in the orders. It shows the order number, customer''s name, shipment date, order quantity, quantity on back order, outstanding quantity and unit price, as well as possible discount percentage and amount. The quantity on back order and outstanding quantity and amount are totaled for each item. The report can be used to find out whether there are currently shipment problems or any can be expected.';
     DefaultRenderingLayout = Excel;
+    //DefaultHeaderFooterPart = Internal_Default;
+    //DefaultThemePart = "BC Default Theme";
     UsageCategory = ReportsAndAnalysis;
 
     dataset
@@ -292,13 +294,18 @@ report 708 "Inventory Order Details"
             Type = Excel;
             Summary = 'Report layout primarily made for data analysis. Use an Excel editor to modify the layout.';
         }
+#if not CLEAN29
         layout(Word)
         {
             Caption = 'Inventory Order Details Word';
             LayoutFile = '.\Inventory\Reports\InventoryOrderDetails.docx';
             Type = Word;
             Summary = 'Report layout made for print. Use a Word editor to modify the layout.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '29.0';
         }
+#endif
 #if not CLEAN27
         layout(RDLC)
         {
@@ -311,6 +318,14 @@ report 708 "Inventory Order Details"
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
 #endif
+        layout(WordBody)
+        {
+            Type = Word;
+            //Subtype = Body;
+            LayoutFile = '.\Inventory\Reports\InventoryOrderDetailsBody.docx';
+            Caption = 'Body-only: Inventory Order Details Word';
+            Summary = 'Landscape inventory order details. Per item: sales order no., bill-to name, shipment date, quantity, outstanding, and back-order quantity, unit price, discount, and outstanding amount, with totals.';
+        }
     }
 
     labels

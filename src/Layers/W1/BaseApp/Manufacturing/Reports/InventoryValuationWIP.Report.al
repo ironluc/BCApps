@@ -15,6 +15,8 @@ report 5802 "Inventory Valuation - WIP"
     ToolTip = 'View inventory valuation for selected production orders in your WIP inventory. The report also shows information about the value of consumption, capacity usage and output in WIP. The printed report only shows invoiced amounts, that is, the cost of entries that have been posted as invoiced.';
     UsageCategory = ReportsAndAnalysis;
     DefaultRenderingLayout = Excel;
+    //DefaultHeaderFooterPart = Internal_Default;
+    //DefaultThemePart = "BC Default Theme";
 
     dataset
     {
@@ -472,13 +474,19 @@ report 5802 "Inventory Valuation - WIP"
             LayoutFile = '.\Manufacturing\Reports\InventoryValuationWIP.xlsx';
             Summary = 'Built in layout for the Production Order - WIP Excel report.';
         }
+#if not CLEAN29
         layout(Word)
         {
             Caption = 'Production Order - WIP Word';
             Type = Word;
             LayoutFile = '.\Manufacturing\Reports\InventoryValuationWIP.docx';
             Summary = 'Built in layout for the Production Order - WIP Word report.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '29.0';
+
         }
+#endif
 #if not CLEAN28
         layout(RDLC)
         {
@@ -491,6 +499,14 @@ report 5802 "Inventory Valuation - WIP"
             Summary = 'Built in layout for the Production Order - WIP RDLC (Obsolete) report.';
         }
 #endif
+        layout(WordBody)
+        {
+            Type = Word;
+            //subtype = Body;
+            LayoutFile = '.\Manufacturing\Reports\InventoryValuationWIPBody.docx';
+            Caption = 'Body-only: Production Order - WIP Word';
+            Summary = 'Landscape inventory valuation (WIP). Per production order: status, no., description, and source, with WIP value split into material consumption, capacity, and output at the end date, and cost posted to G/L, plus totals.';
+        }
     }
 
     labels
