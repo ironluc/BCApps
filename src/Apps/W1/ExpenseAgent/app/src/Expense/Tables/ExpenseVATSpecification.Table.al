@@ -33,6 +33,9 @@ table 6918 "Expense VAT Specification"
 
             trigger OnValidate()
             begin
+                if not Recalculate then
+                    exit;
+
                 GetExpense();
                 if Expense."Expense Category" <> '' then
                     Validate("Expense Category", "Expense Category");
@@ -57,6 +60,9 @@ table 6918 "Expense VAT Specification"
 
             trigger OnValidate()
             begin
+                if not Recalculate then
+                    exit;
+
                 InitializeCurrency();
                 "VAT Amount" := Round(Amount * "VAT %" / (100 + "VAT %"), Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
                 "VAT Base Amount" := Round(Amount - "VAT Amount", Currency."Amount Rounding Precision");
@@ -91,6 +97,9 @@ table 6918 "Expense VAT Specification"
 
             trigger OnValidate()
             begin
+                if not Recalculate then
+                    exit;
+
                 ValidateAmount();
             end;
         }
@@ -151,6 +160,9 @@ table 6918 "Expense VAT Specification"
 
             trigger OnValidate()
             begin
+                if not Recalculate then
+                    exit;
+
                 GetExpense();
                 if Expense."Currency Code" = '' then begin
                     Amount := "Amount (LCY)";
@@ -174,6 +186,8 @@ table 6918 "Expense VAT Specification"
             var
                 ExpenseCategory: Record "Expense Category";
             begin
+                if not Recalculate then
+                    exit;
                 if "Expense Category" = '' then
                     exit;
                 if "Expense Subcategory" <> '' then
@@ -196,6 +210,8 @@ table 6918 "Expense VAT Specification"
                 ExpenseSubcategory: Record "Expense Subcategory";
                 ExpenseCategory: Record "Expense Category";
             begin
+                if not Recalculate then
+                    exit;
                 if "Expense Subcategory" <> '' then begin
                     if ExpenseSubcategory.Get("Expense Category", "Expense Subcategory") then begin
                         "VAT Prod. Posting Group" := ExpenseSubcategory."VAT Prod. Posting Group";
@@ -229,6 +245,12 @@ table 6918 "Expense VAT Specification"
         {
             Caption = 'Reasoning';
             ToolTip = 'Specifies the AI reasoning text that explains how the VAT specification values were determined from the receipt or invoice.';
+        }
+        field(43; Recalculate; Boolean)
+        {
+            Caption = 'Recalculate';
+            InitValue = true;
+            ToolTip = 'Specifies whether the VAT specification line should be recalculated automatically.';
         }
     }
 
