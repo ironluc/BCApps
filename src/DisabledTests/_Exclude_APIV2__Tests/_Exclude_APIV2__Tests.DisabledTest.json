@@ -132,22 +132,7 @@
   {
     "codeunitId": 139807,
     "codeunitName": "APIV2 - Item Categories E2E",
-    "method": "TestCreateItemCategory"
-  },
-  {
-    "codeunitId": 139807,
-    "codeunitName": "APIV2 - Item Categories E2E",
     "method": "TestDeleteItemCategory"
-  },
-  {
-    "codeunitId": 139807,
-    "codeunitName": "APIV2 - Item Categories E2E",
-    "method": "TestGetItemCategories"
-  },
-  {
-    "codeunitId": 139807,
-    "codeunitName": "APIV2 - Item Categories E2E",
-    "method": "TestModifyItemCategory"
   },
   {
     "codeunitId": 139808,
