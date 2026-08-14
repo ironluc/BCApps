@@ -4,6 +4,9 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.eServices.EDocument.Formats;
 
+using Microsoft.eServices.EDocument;
+using Microsoft.eServices.EDocument.Service.Participant;
+using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Sales.Customer;
 
@@ -46,7 +49,7 @@ codeunit 10991 "EDoc. Helpers"
     begin
         CompanyInformation.Get();
         if CompanyInformation."Registration No." = '' then
-            Error(SIRENRequiredErr);
+            Error(SIRENRequiredErr, CompanyInformation.FieldCaption("Registration No."), CompanyInformation.TableCaption());
     end;
 
     procedure CheckSIRETNotEmpty()
@@ -55,7 +58,39 @@ codeunit 10991 "EDoc. Helpers"
     begin
         CompanyInformation.Get();
         if CompanyInformation."SIRET No." = '' then
-            Error(SIRETRequiredErr);
+            Error(SIRETRequiredErr, CompanyInformation.FieldCaption("SIRET No."), CompanyInformation.TableCaption());
+    end;
+
+    procedure CheckSellerElectronicAddress(EDocumentServiceCode: Code[20])
+    var
+        CompanyInformation: Record "Company Information";
+        ServiceParticipant: Record "Service Participant";
+    begin
+        if HasServiceParticipantAddress(EDocumentServiceCode, Enum::"E-Document Source Type"::Company, '') then
+            exit;
+
+        CompanyInformation.Get();
+        if CompanyInformation."SIRET No." <> '' then
+            exit;
+        if CompanyInformation."Registration No." <> '' then
+            exit;
+        if (CompanyInformation.GetVATRegistrationNumber() <> '') and IsFrenchCompany(CompanyInformation) then
+            exit;
+
+        Error(SellerElectronicAddressRequiredErr, CompanyInformation.FieldCaption("SIRET No."), CompanyInformation.FieldCaption("Registration No."), CompanyInformation.FieldCaption("VAT Registration No."), ServiceParticipant.TableCaption(), CompanyInformation.TableCaption());
+    end;
+
+    internal procedure IsFrenchCompany(CompanyInformation: Record "Company Information"): Boolean
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        if CompanyInformation.GetVATRegistrationNumber().StartsWith('FR') then
+            exit(true);
+
+        if not CountryRegion.Get(CompanyInformation."Country/Region Code") then
+            exit(false);
+
+        exit(CountryRegion."ISO Code" = 'FR');
     end;
 
     procedure CheckSellerCountryCode()
@@ -64,15 +99,22 @@ codeunit 10991 "EDoc. Helpers"
     begin
         CompanyInformation.Get();
         if CompanyInformation."Country/Region Code" = '' then
-            Error(SellerCountryCodeRequiredErr);
+            Error(SellerCountryCodeRequiredErr, CompanyInformation.FieldCaption("Country/Region Code"), CompanyInformation.TableCaption());
     end;
 
     procedure CheckBuyerElectronicAddress(var SourceDocumentHeader: RecordRef)
+    begin
+        CheckBuyerElectronicAddress(SourceDocumentHeader, '');
+    end;
+
+    procedure CheckBuyerElectronicAddress(var SourceDocumentHeader: RecordRef; EDocumentServiceCode: Code[20])
     var
         Customer: Record Customer;
+        ServiceParticipant: Record "Service Participant";
         FRCIIXMLBuilder: Codeunit "CII XML Builder";
         CustomerNoFieldRef: FieldRef;
         CustomerNo: Code[20];
+        BuyerElectronicAddress: Text[250];
     begin
         if not FRCIIXMLBuilder.TryGetCustomerNoFieldRef(SourceDocumentHeader, CustomerNoFieldRef) then
             exit;
@@ -81,16 +123,173 @@ codeunit 10991 "EDoc. Helpers"
         if CustomerNo = '' then
             exit;
 
+        if HasServiceParticipantAddress(EDocumentServiceCode, Enum::"E-Document Source Type"::Customer, CustomerNo, ServiceParticipant) then begin
+            CheckBuyerElectronicAddressValue(ServiceParticipant."Participant Identifier", ServiceParticipant.FieldCaption("Participant Identifier"), CustomerNo);
+            exit;
+        end;
+
+        Customer.SetLoadFields("FR Electronic Address", "Registration Number", "VAT Registration No.");
         if not Customer.Get(CustomerNo) then
             exit;
 
-        if Customer."FR Electronic Address" = '' then
-            Error(BuyerElectronicAddressRequiredErr, Customer."No.");
+        if GetBuyerElectronicAddress(Customer, BuyerElectronicAddress) then begin
+            CheckBuyerElectronicAddressValue(BuyerElectronicAddress, Customer.FieldCaption("FR Electronic Address"), CustomerNo);
+            exit;
+        end;
+
+        Error(BuyerElectronicAddressRequiredErr, Customer.FieldCaption("FR Electronic Address"), Customer.FieldCaption("Registration Number"), Customer.FieldCaption("VAT Registration No."), ServiceParticipant.TableCaption(), Customer.TableCaption(), Customer."No.");
+    end;
+
+    procedure GetBuyerElectronicAddress(Customer: Record Customer; var BuyerElectronicAddress: Text[250]): Boolean
+    begin
+        BuyerElectronicAddress := Customer."FR Electronic Address";
+        if BuyerElectronicAddress <> '' then
+            exit(true);
+
+        BuyerElectronicAddress := CopyStr(Customer."Registration Number", 1, 9);
+        if BuyerElectronicAddress <> '' then
+            exit(true);
+
+        exit(GetSIRENFromFrenchVATRegistrationNo(Customer."VAT Registration No.", BuyerElectronicAddress));
+    end;
+
+    local procedure GetSIRENFromFrenchVATRegistrationNo(VATRegistrationNo: Text; var SIREN: Text[250]): Boolean
+    begin
+        VATRegistrationNo := DelChr(VATRegistrationNo, '=', ' ');
+        if (StrLen(VATRegistrationNo) <> 13) or (CopyStr(VATRegistrationNo, 1, 2).ToUpper() <> 'FR') then
+            exit(false);
+
+        SIREN := CopyStr(VATRegistrationNo, 5, 9);
+        if DelChr(SIREN, '=', '0123456789') <> '' then begin
+            Clear(SIREN);
+            exit(false);
+        end;
+
+        exit(true);
+    end;
+
+    local procedure CheckBuyerElectronicAddressValue(ElectronicAddress: Text; FieldCaption: Text; CustomerNo: Code[20])
+    begin
+        if IsValidBuyerElectronicAddress(ElectronicAddress) then
+            exit;
+
+        Error(BuyerElectronicAddressInvalidErr, FieldCaption, CustomerNo);
+    end;
+
+    local procedure IsValidBuyerElectronicAddress(ElectronicAddress: Text): Boolean
+    begin
+        if StrLen(ElectronicAddress) < 9 then
+            exit(false);
+        if DelChr(CopyStr(ElectronicAddress, 1, 9), '=', '0123456789') <> '' then
+            exit(false);
+        if StrLen(ElectronicAddress) = 9 then
+            exit(true);
+
+        exit(
+            (StrLen(ElectronicAddress) > 10) and
+            (CopyStr(ElectronicAddress, 10, 1) = '_') and
+            (DelChr(CopyStr(ElectronicAddress, 11), '<>', ' ') <> ''));
+    end;
+
+    procedure IsFrenchCustomer(Customer: Record Customer): Boolean
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        if Customer."Country/Region Code" = '' then
+            exit(true);
+
+        CompanyInformation.SetLoadFields("Country/Region Code");
+        CompanyInformation.Get();
+        exit(Customer."Country/Region Code" = CompanyInformation."Country/Region Code");
+    end;
+
+    procedure HasServiceParticipantAddress(EDocumentServiceCode: Code[20]; ParticipantType: Enum "E-Document Source Type"; ParticipantNo: Code[20]): Boolean
+    var
+        ServiceParticipant: Record "Service Participant";
+    begin
+        exit(HasServiceParticipantAddress(EDocumentServiceCode, ParticipantType, ParticipantNo, ServiceParticipant));
+    end;
+
+    procedure HasServiceParticipantAddress(EDocumentServiceCode: Code[20]; ParticipantType: Enum "E-Document Source Type"; ParticipantNo: Code[20]; var ServiceParticipant: Record "Service Participant"): Boolean
+    var
+        ParticipantAddressErrorInfo: ErrorInfo;
+        HasIdentifier: Boolean;
+        HasScheme: Boolean;
+    begin
+        if EDocumentServiceCode = '' then
+            exit(false);
+        if not ServiceParticipant.Get(EDocumentServiceCode, ParticipantType, ParticipantNo) then
+            exit(false);
+
+        HasIdentifier := ServiceParticipant."Participant Identifier" <> '';
+        HasScheme := ServiceParticipant."FR Identifier Scheme" <> ServiceParticipant."FR Identifier Scheme"::" ";
+        if HasIdentifier <> HasScheme then begin
+            ParticipantAddressErrorInfo.Message(GetServiceParticipantAddressIncompleteError());
+            ParticipantAddressErrorInfo.RecordId(ServiceParticipant.RecordId());
+            ParticipantAddressErrorInfo.PageNo(Page::"Service Participants");
+            ParticipantAddressErrorInfo.AddNavigationAction(ShowServiceParticipantLbl);
+            Error(ParticipantAddressErrorInfo);
+        end;
+
+        exit(HasIdentifier);
+    end;
+
+    internal procedure GetSIRENRequiredError(): Text
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        exit(StrSubstNo(SIRENRequiredErr, CompanyInformation.FieldCaption("Registration No."), CompanyInformation.TableCaption()));
+    end;
+
+    internal procedure GetSIRETRequiredError(): Text
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        exit(StrSubstNo(SIRETRequiredErr, CompanyInformation.FieldCaption("SIRET No."), CompanyInformation.TableCaption()));
+    end;
+
+    internal procedure GetSellerElectronicAddressRequiredError(): Text
+    var
+        CompanyInformation: Record "Company Information";
+        ServiceParticipant: Record "Service Participant";
+    begin
+        exit(StrSubstNo(SellerElectronicAddressRequiredErr, CompanyInformation.FieldCaption("SIRET No."), CompanyInformation.FieldCaption("Registration No."), CompanyInformation.FieldCaption("VAT Registration No."), ServiceParticipant.TableCaption(), CompanyInformation.TableCaption()));
+    end;
+
+    internal procedure GetSellerCountryCodeRequiredError(): Text
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        exit(StrSubstNo(SellerCountryCodeRequiredErr, CompanyInformation.FieldCaption("Country/Region Code"), CompanyInformation.TableCaption()));
+    end;
+
+    internal procedure GetBuyerElectronicAddressRequiredError(CustomerNo: Code[20]): Text
+    var
+        Customer: Record Customer;
+        ServiceParticipant: Record "Service Participant";
+    begin
+        exit(StrSubstNo(BuyerElectronicAddressRequiredErr, Customer.FieldCaption("FR Electronic Address"), Customer.FieldCaption("Registration Number"), Customer.FieldCaption("VAT Registration No."), ServiceParticipant.TableCaption(), Customer.TableCaption(), CustomerNo));
+    end;
+
+    internal procedure GetBuyerElectronicAddressInvalidError(FieldCaption: Text; CustomerNo: Code[20]): Text
+    begin
+        exit(StrSubstNo(BuyerElectronicAddressInvalidErr, FieldCaption, CustomerNo));
+    end;
+
+    internal procedure GetServiceParticipantAddressIncompleteError(): Text
+    var
+        ServiceParticipant: Record "Service Participant";
+    begin
+        exit(StrSubstNo(ServiceParticipantAddressIncompleteErr, ServiceParticipant.FieldCaption("Participant Identifier"), ServiceParticipant.FieldCaption("FR Identifier Scheme")));
     end;
 
     var
-        SIRENRequiredErr: Label 'Registration No. must be specified in Company Information for French e-invoicing.';
-        SIRETRequiredErr: Label 'SIRET No. must be specified in Company Information for French e-invoicing.';
-        BuyerElectronicAddressRequiredErr: Label 'Electronic Address must be specified for Customer %1 for French e-invoicing.', Comment = '%1 = Customer No.';
-        SellerCountryCodeRequiredErr: Label 'Country/Region Code must be specified in Company Information for French e-invoicing.';
+        SIRENRequiredErr: Label '%1 must be specified in %2 for French e-invoicing.', Comment = '%1 = Registration No. field caption, %2 = Company Information table caption';
+        SIRETRequiredErr: Label '%1 must be specified in %2 for French e-invoicing.', Comment = '%1 = SIRET No. field caption, %2 = Company Information table caption';
+        SellerElectronicAddressRequiredErr: Label '%1, %2, %3, or a %4 identifier must be specified for the %5 for French e-invoicing.', Comment = '%1 = SIRET No. field caption, %2 = Registration No. field caption, %3 = VAT Registration No. field caption, %4 = Service Participant table caption, %5 = Company Information table caption';
+        BuyerElectronicAddressRequiredErr: Label '%1, %2, French %3, or a %4 identifier must be specified for %5 %6 for French e-invoicing.', Comment = '%1 = Electronic Address field caption, %2 = Registration Number field caption, %3 = VAT Registration No. field caption, %4 = Service Participant table caption, %5 = Customer table caption, %6 = Customer No.';
+        BuyerElectronicAddressInvalidErr: Label '%1 for customer %2 must contain a nine-digit SIREN, optionally followed by an underscore and a suffix.', Comment = '%1 = Electronic address field caption, %2 = Customer No.';
+        SellerCountryCodeRequiredErr: Label '%1 must be specified in %2 for French e-invoicing.', Comment = '%1 = Country/Region Code field caption, %2 = Company Information table caption';
+        ServiceParticipantAddressIncompleteErr: Label '%1 and %2 must both be specified for French electronic invoicing.', Comment = '%1 = Participant Identifier field caption, %2 = French Identifier Scheme field caption';
+        ShowServiceParticipantLbl: Label 'Show Service Participant';
 }
