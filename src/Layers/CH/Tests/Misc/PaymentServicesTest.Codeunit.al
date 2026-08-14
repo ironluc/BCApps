@@ -1,3 +1,4 @@
+#pragma warning disable AL0432, AS0105
 codeunit 134425 "Payment Services Test"
 {
     EventSubscriberInstance = Manual;
@@ -1485,20 +1486,26 @@ codeunit 134425 "Payment Services Test"
 
     local procedure SetupReportSelections()
     var
+#if not CLEAN29
         CustomReportLayout: Record "Custom Report Layout";
+#endif
         ReportSelections: Record "Report Selections";
     begin
         ReportSelections.DeleteAll();
         CreateDefaultReportSelection();
 
+#if not CLEAN29
         GetCustomBodyLayout(CustomReportLayout);
+#endif
 
         ReportSelections.Reset();
         ReportSelections.SetRange(Usage, ReportSelections.Usage::"S.Invoice");
         ReportSelections.FindFirst();
         ReportSelections.Validate("Use for Email Attachment", true);
         ReportSelections.Validate("Use for Email Body", true);
+#if not CLEAN29
         ReportSelections.Validate("Email Body Layout Code", CustomReportLayout.Code);
+#endif
         ReportSelections.Modify(true);
     end;
 
@@ -1513,6 +1520,7 @@ codeunit 134425 "Payment Services Test"
         ReportSelections.Insert();
     end;
 
+#if not CLEAN29
     local procedure GetReportID(): Integer
     begin
         exit(REPORT::"Standard Sales - Invoice");
@@ -1551,6 +1559,7 @@ codeunit 134425 "Payment Services Test"
             CustomReportLayout.Insert();
         end;
     end;
+#endif
 
     local procedure AssignMockSetupRecordID(var TempPaymentServiceSetup: Record "Payment Service Setup" temporary)
     var
@@ -1955,3 +1964,4 @@ codeunit 134425 "Payment Services Test"
         ActiveDirectoryMockEvents.Enable();
     end;
 }
+#pragma warning restore AL0432, AS0105

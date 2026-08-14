@@ -1029,11 +1029,22 @@ codeunit 8800 "Custom Layout Reporting"
         exit(CustomLayoutReporting.CallReportSaveAs(ReportID, RequestParameterText, ReportFormatValue, FileStream, RecRef))
     end;
 
+    // The layout-code parameter is only consulted on the legacy path below, so in the Clean build it is
+    // unread. The signature stays for the three call sites, which still pass a code.
+#pragma warning disable AA0137
     local procedure IsWordLayout(ReportID: Integer; CustomReportLayoutCode: Code[20]): Boolean
+#pragma warning restore AA0137
     var
+#if not CLEAN29
+#pragma warning disable AL0432, AS0105
         CustomReportLayout: Record "Custom Report Layout";
+#pragma warning restore AL0432, AS0105
+#endif
         ReportManagementHelper: Codeunit "Report Management Helper";
     begin
+#if not CLEAN29
+        // Legacy path only: a custom layout code resolves against the obsoleted table. Without it the
+        // modern layout selection below answers for every report, which is what remains in the Clean build.
         if CustomReportLayoutCode <> '' then begin
             CustomReportLayout.Code := CustomReportLayoutCode;
             if CustomReportLayout.Find('=') then
@@ -1041,6 +1052,7 @@ codeunit 8800 "Custom Layout Reporting"
 
             exit(ReportManagementHelper.SelectedLayoutType(ReportID) = ReportLayoutType::Word);
         end;
+#endif
         exit(ReportManagementHelper.SelectedLayoutType(ReportID) = ReportLayoutType::Word);
     end;
 
