@@ -3690,15 +3690,25 @@ codeunit 22 "Item Jnl.-Post Line"
                     OvhdCostACY := Round(OvhdCost * ItemJnlLine."Vendor Exchange Rate (ACY)");
                     ItemJnlLine."Unit Cost (ACY)" := Round(ItemJnlLine."Unit Cost" * ItemJnlLine."Vendor Exchange Rate (ACY)");
                 end else begin
-                    DirCostACY := ACYMgt.CalcACYAmt(DirCost, ItemJnlLine."Posting Date", false);
-                    OvhdCostACY := ACYMgt.CalcACYAmt(OvhdCost, ItemJnlLine."Posting Date", false);
-                    ItemJnlLine."Unit Cost (ACY)" :=
-                      Round(
-                        CurrExchRate.ExchangeAmtLCYToFCY(
-                          ItemJnlLine."Posting Date", GLSetup."Additional Reporting Currency", ItemJnlLine."Unit Cost",
-                          CurrExchRate.ExchangeRate(
-                            ItemJnlLine."Posting Date", GLSetup."Additional Reporting Currency")),
-                        Currency."Unit-Amount Rounding Precision");
+                    if ShouldUseDocumentAmountForACY() then begin
+                        if Expected then
+                            DirCostACY := ItemJnlLine."Unit Cost (ACY)" * ItemJnlLine.Quantity + RoundingResidualAmountACY
+                        else
+                            DirCostACY := ItemJnlLine."Unit Cost (ACY)" * ItemJnlLine."Invoiced Quantity";
+                        OvhdCostACY := 0;
+                        PurchVarACY := 0;
+                    end else begin
+                        DirCostACY := ACYMgt.CalcACYAmt(DirCost, ItemJnlLine."Posting Date", false);
+                        OvhdCostACY := ACYMgt.CalcACYAmt(OvhdCost, ItemJnlLine."Posting Date", false);
+                        ItemJnlLine."Unit Cost (ACY)" :=
+                          Round(
+                            CurrExchRate.ExchangeAmtLCYToFCY(
+                              ItemJnlLine."Posting Date", GLSetup."Additional Reporting Currency", ItemJnlLine."Unit Cost",
+                              CurrExchRate.ExchangeRate(
+                                ItemJnlLine."Posting Date", GLSetup."Additional Reporting Currency")),
+                            Currency."Unit-Amount Rounding Precision");
+                        PurchVarACY := ItemJnlLine."Unit Cost (ACY)" * ItemJnlLine."Invoiced Quantity" - DirCostACY - OvhdCostACY;
+                    end;
                 end;
             end else begin
                 DirCostACY := ACYMgt.CalcACYAmt(DirCost, ItemJnlLine."Posting Date", false);
@@ -3711,7 +3721,6 @@ codeunit 22 "Item Jnl.-Post Line"
                         ItemJnlLine."Posting Date", GLSetup."Additional Reporting Currency")),
                     Currency."Unit-Amount Rounding Precision");
             end;
-            PurchVarACY := ItemJnlLine."Unit Cost (ACY)" * ItemJnlLine."Invoiced Quantity" - DirCostACY - OvhdCostACY;
         end;
         CalcUnitCost := (DirCost <> 0) and (ItemJnlLine."Unit Cost" = 0);
 
@@ -6074,6 +6083,16 @@ codeunit 22 "Item Jnl.-Post Line"
             exit(true);
 
         exit(false);
+    end;
+
+    local procedure ShouldUseDocumentAmountForACY(): Boolean
+    begin
+        exit(
+            (ItemJnlLine."Source Currency Code" = GLSetup."Additional Reporting Currency") and
+            (Item."Costing Method" <> Item."Costing Method"::Standard) and
+            (ItemJnlLine."Discount Amount" = 0) and
+            (ItemJnlLine."Indirect Cost %" = 0) and
+            (ItemJnlLine."Overhead Rate" = 0));
     end;
 
     [IntegrationEvent(false, false)]
