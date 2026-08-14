@@ -14,6 +14,7 @@ if ("$env:GITHUB_RUN_ID" -eq "") {
 
 Import-Module (Join-Path $PSScriptRoot 'PlatformHelper.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'EnlistmentHelperFunctions.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'ResetBcContainerDatabase.psm1') -Force
 
 $platformVersion = (Get-ConfigValue -Key "BCPlatform" -ConfigType Packages).Version
 if ($platformVersion) {
@@ -28,9 +29,20 @@ Set-BcContainerServerConfiguration -containerName $parameters.ContainerName -key
 Set-BcContainerServerConfiguration -containerName $parameters.ContainerName -keyName "UsePermissionSetsFromExtensions" -keyValue "true"
 Restart-BcContainer -containerName $parameters.ContainerName
 
+# Bulk-reset the application database (drop+recreate) instead of uninstalling every pre-installed app
+# one by one. Resolve the license from the artifact manifest; the reset drops the container's license.
+$appArtifactPath = Download-Artifacts -artifactUrl $parameters.artifactUrl
+$artifactManifest = Get-Content (Join-Path $appArtifactPath 'manifest.json') -Raw | ConvertFrom-Json
+$licenseFile = Join-Path $appArtifactPath $artifactManifest.licenseFile
+if (-not (Test-Path $licenseFile)) {
+    throw "Artifact license '$licenseFile' not found; cannot license the reset database."
+}
+Reset-BcContainerApplicationDatabase -ContainerName $parameters.ContainerName -Credential $parameters.Credential -LicenseFile $licenseFile
+
 $installedApps = Get-BcContainerAppInfo -containerName $parameters.ContainerName -tenantSpecificProperties -sort DependenciesLast
 
-# Clean the container for all apps. Apps will be installed by AL-Go
+# The reset leaves only the System Application published. Remove it too so AL-Go publishes the
+# repository-built version. This loop now runs over a single app instead of ~150.
 foreach($app in $installedApps) {
     Write-Host "Removing $($app.Name)"
     UnInstall-BcContainerApp -containerName $parameters.ContainerName -name $app.Name -doNotSaveData -doNotSaveSchema -force
